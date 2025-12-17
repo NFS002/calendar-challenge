@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Single Day Calendar</title>
+  <style>
+    :root {
+      --background: linear-gradient(180deg, #6da7f7 0%, #aad2ff 50%, #d5e8ff 100%);
+      --panel: #e6ecf8;
+      --accent: #2b579a;
+      --accent-strong: #0a3d91;
+      --text-primary: #0b1f49;
+      --text-muted: #4a648c;
+      --border: #9fb2d6;
+      --hours: 24;
+      --hour-height: 80px;
+      --radius: 8px;
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Tahoma", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background: var(--background);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .layout {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #f7fbff 0%, #e7f0ff 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel__title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .toggle {
+      display: block;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 6px;
+    }
+
+    .slider-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 4px;
+    }
+
+    .slider-row input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    button {
+      border: 1px solid #3a6db3;
+      background: linear-gradient(180deg, #fefefe 0%, #dbe7ff 100%);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #bed3ff, 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #bed3ff, 0 4px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    button.secondary {
+      background: linear-gradient(180deg, #f8f8f8 0%, #e4e4e4 100%);
+      border-color: #a0a0a0;
+      color: #2c2c2c;
+      box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #cfcfcf, 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .calendar-shell {
+      background: linear-gradient(180deg, #f9fbff 0%, #eef3ff 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 10px;
+      display: flex;
+      gap: 12px;
+      min-height: calc(var(--hours) * var(--hour-height) + 32px);
+    }
+
+    .hours-column {
+      width: 70px;
+      position: relative;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding-top: 4px;
+      display: flex;
+      flex-direction: column;
+      height: calc(var(--hours) * var(--hour-height)) + 200;
+    }
+
+    .hour-mark {
+      height: var(--hour-height);
+      position: relative;
+    }
+
+    .hour-mark span {
+      position: absolute;
+      top: -6px;
+      right: 12px;
+    }
+
+    .board {
+      position: relative;
+      flex: 1;
+      height: calc(var(--hours) * var(--hour-height)) + 200;
+      border-radius: 10px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #ffffff 0%, #f2f5ff 100%);
+      border: 1px solid #d3ddf3;
+    }
+
+    .hour-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .hour-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: #d3ddf3;
+    }
+
+    .hour-line .label {
+      position: absolute;
+      left: 12px;
+      top: -8px;
+      padding: 2px 6px;
+      background: #eef3ff;
+      color: var(--text-primary);
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .event-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .event {
+      position: absolute;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #fffdf5 0%, #ffe9a3 100%);
+      border: 1px solid #d0b765;
+      color: #4a3b0f;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12), inset 0 1px 0 #fff8da;
+      overflow: visible;
+    }
+
+    .event h4 {
+      margin: 0 0 2px;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .event p {
+      margin: 0;
+      font-size: 12px;
+      color: #4a3b0f;
+      opacity: 0.8;
+    }
+
+    .event.event--compact {
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .event.event--compact h4 {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event.event--compact p {
+      display: none;
+    }
+
+    .event__tooltip {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translate(-50%, -6px);
+      background: #0b1f49;
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 80ms ease;
+      z-index: 10;
+    }
+
+    .event__tooltip.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 16px; }
+      .calendar-shell { padding: 12px 10px; }
+      .hours-column { width: 58px; }
+      .hour-mark span { right: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="panel">
+      <div class="panel__title">
+        <div>
+          <h1>Day Calendar</h1>
+          <h3 data-current-day></h3>
+        </div>
+        <div class="controls">
+          <div>
+            <button data-demo="base">Render sample events</button>
+
+            <label class="toggle">
+              <input type="checkbox" data-random-toggle />
+              Randomize
+            </label>
+            <label class="slider-row">
+              <span>Count</span>
+              <input type="range" min="0" max="100" value="20" data-random-count />
+              <span data-random-count-value>20</span>
+            </label>
+          </div>
+          <button class="secondary" data-clear>Clear</button>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="calendar-shell">
+      <div class="hours-column" data-hours></div>
+      <div class="board">
+        <div class="hour-lines" data-hour-lines></div>
+        <div class="event-layer" data-event-layer></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="calendar.js"></script>
+</body>
+</html>
